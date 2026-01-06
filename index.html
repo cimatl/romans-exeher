@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>로마서 소그룹 주해·해석학 앱 (KO)</title>
+  <style>
+    :root{
+      --bg:#0b0c10; --panel:#14161d; --panel2:#10131a; --text:#e9ecf1; --muted:#a7afbe;
+      --line:#2a2f3a; --pri:#3b82f6; --good:#2dd4bf; --warn:#fbbf24; --bad:#fb7185;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+    header{
+      position:sticky;top:0;z-index:10;
+      padding:14px 16px;border-bottom:1px solid var(--line);
+      background:linear-gradient(180deg,#0f1117,#0b0c10);
+    }
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+    h1{margin:0;font-size:16px}
+    .tiny{font-size:12px;color:var(--muted)}
+    .wrap{display:grid;grid-template-columns:320px 1fr;gap:14px;padding:14px;max-width:1200px;margin:0 auto}
+    @media (max-width:980px){.wrap{grid-template-columns:1fr}}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+    .btn, select, input[type="number"], input[type="text"], textarea{
+      background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;
+      padding:10px 12px;font-size:14px
+    }
+    textarea{width:100%;min-height:110px;resize:vertical}
+    .btn{cursor:pointer}
+    .btn.pri{border-color:var(--pri)}
+    .btn.good{border-color:var(--good)}
+    .btn.warn{border-color:var(--warn)}
+    .btn.bad{border-color:var(--bad)}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+    .divider{height:1px;background:var(--line);margin:12px 0}
+    .pill{display:inline-flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel2)}
+    .k{color:#93c5fd;font-weight:700}
+    .menuItem{
+      width:100%;text-align:left;padding:12px;border-radius:14px;border:1px solid var(--line);
+      background:var(--panel2);color:var(--text);display:flex;justify-content:space-between;gap:10px;cursor:pointer
+    }
+    .menuItem.active{outline:2px solid var(--pri)}
+    .badge{font-size:12px;padding:4px 8px;border:1px solid var(--line);border-radius:999px;color:var(--muted)}
+    .progress{height:10px;border-radius:999px;background:#0f1117;border:1px solid var(--line);overflow:hidden}
+    .progress>div{height:100%;width:0%;background:var(--pri);transition:width .2s ease}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media (max-width:980px){.grid2{grid-template-columns:1fr}}
+    .qcard{
+      background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0
+    }
+    .qtop{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+    .qt{font-weight:800}
+    .muted{color:var(--muted)}
+    .checkrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+    .hint{display:none;margin-top:10px;padding:10px;border-radius:12px;border:1px dashed var(--line);background:#0f1117}
+    .hint.show{display:block}
+    .footer{padding:10px 14px;text-align:center;color:var(--muted)}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+    .tag{display:inline-flex;align-items:center;gap:6px}
+    .tagDot{width:8px;height:8px;border-radius:99px;background:var(--pri);display:inline-block}
+    .tagDot.h{background:var(--good)}
+    .tagDot.c{background:var(--warn)}
+  </style>
+</head>
+
+<body>
+<header>
+  <div class="row">
+    <div>
+      <h1>로마서 소그룹 주해·해석학 앱</h1>
+      <div class="tiny">맥락 질문(역사·문학·문화) → 주해(3) → 해석학(3) • 자동 저장 • 랜덤 뽑기 • 타이머 • JSON 내보내기</div>
+    </div>
+    <div class="row" style="gap:10px;justify-content:flex-end">
+      <span class="pill"><span class="k">진행률(주해+해석학)</span> <span id="progText" class="mono">0%</span></span>
+      <span class="pill"><span class="k">타이머</span> <span id="timerText" class="mono">00:00</span></span>
+      <button class="btn pri" id="timerStart">Start</button>
+      <button class="btn" id="timerPause">Pause</button>
+      <button class="btn bad" id="timerReset">Reset</button>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="row" style="gap:10px;">
+    <div style="flex:1; min-width:220px;">
+      <div class="progress"><div id="progBar"></div></div>
+    </div>
+
+    <span class="pill">
+      <span class="k">세그먼트</span>
+      <select id="preset">
+        <option value="600">10분(질문 2–3개)</option>
+        <option value="900" selected>15분(깊게)</option>
+        <option value="1200">20분(케이스 포함)</option>
+      </select>
+      <span class="tiny">토론 타이머</span>
+    </span>
+
+    <button class="btn warn" id="randomCtxGlobal">랜덤 맥락 질문</button>
+    <button class="btn warn" id="randomQ">랜덤 주해/해석학 질문</button>
+
+    <button class="btn" id="toggleHints">힌트 모두 보기/숨기기</button>
+    <button class="btn good" id="exportBtn">JSON 내보내기</button>
+
+    <label class="btn" style="display:inline-flex;gap:8px;align-items:center;">
+      JSON 가져오기 <input type="file" id="importFile" accept="application/json" style="display:none">
+    </label>
+
+    <button class="btn bad" id="resetAll">전체 초기화</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- LEFT MENU -->
+  <aside class="card">
+    <div class="row">
+      <div style="font-weight:800;">본문 선택</div>
+      <span class="badge" id="doneBadge">0/18 체크</span>
+    </div>
+    <div class="divider"></div>
+    <div id="menu"></div>
+    <div class="divider"></div>
+    <div class="tiny">
+      ⚠ 성경 번역문은 저작권이 있을 수 있어 앱에 내장하지 않았습니다.<br/>
+      사용 중인 성경(인쇄/앱)에서 본문을 읽고, 필요하면 “본문 붙여넣기”에 직접 붙여넣어 사용하세요.
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="card">
+    <div class="row">
+      <div>
+        <div id="title" style="font-weight:900;font-size:18px;">—</div>
+        <div id="subtitle" class="tiny">—</div>
+      </div>
+      <div class="row" style="justify-content:flex-end">
+        <span class="pill">
+          <span class="tag"><span class="tagDot c"></span><b>맥락</b></span>
+          <span class="mono" id="ctxMini">0/0</span>
+        </span>
+        <span class="pill">
+          <span class="tag"><span class="tagDot"></span><b>주해+해석학</b></span>
+          <span class="mono" id="qhMini">0/6</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="grid2">
+      <section>
+        <div style="font-weight:800;">본문 붙여넣기(선택)</div>
+        <div class="tiny">소그룹이 같은 번역을 보도록, 오늘 사용할 번역의 본문을 여기에 붙여넣어도 됩니다.</div>
+        <textarea id="passageText" placeholder="여기에 본문을 붙여넣으세요(선택)…"></textarea>
+
+        <div class="divider"></div>
+        <div style="font-weight:800;">관찰 메모</div>
+        <textarea id="notes" placeholder="단어 반복, 접속사(γάρ/οὖν), 대조, 흐름 등 관찰을 적으세요…"></textarea>
+      </section>
+
+      <section>
+        <div style="font-weight:800;">질문 & 응답</div>
+        <div class="tiny">추천 흐름: <b>맥락(2~3개)</b> → <b>주해(3)</b> → <b>해석학(3)</b></div>
+        <div id="questions"></div>
+      </section>
+    </div>
+
+    <div class="divider"></div>
+    <div class="qcard">
+      <div class="qt">Exit Ticket (30초)</div>
+      <div class="tiny">오늘 한 문장: “이 본문은 ______을(를) 말한다.” + 용어 1개 정의(의/믿음/연합/피/진노 등)</div>
+      <textarea id="exitTicket" placeholder="30초로 요약해 보세요…"></textarea>
+    </div>
+  </main>
+</div>
+
+<div class="footer">오프라인 단일 HTML • 자동 저장(localStorage) • 소그룹 진행용</div>
+
+<script>
+(() => {
+  const STORAGE_KEY = "romans_exe_herm_app_ko_v2_ctx";
+
+  const data = {
+    passages: [
+      {
+        id:"rom1_16_17",
+        title:"로마서 1:16–17",
+        subtitle:"테제: 복음(δύναμις) · 하나님의 의(δικαιοσύνη θεοῦ) · 믿음(πίστις)",
+        hints: [
+          "접속사 γάρ(‘왜냐하면’)의 연쇄가 논증 흐름을 만든다.",
+          "δικαιοσύνη θεοῦ: ‘하나님의 의’(하나님의 올바른 구원 행위/언약적 신실함/법정적 지위 등) 가능성 비교.",
+          "ἐκ πίστεως εἰς πίστιν(‘믿음에서 믿음으로’): 시작–끝/하나님의 신실함→인간의 믿음/공동체 확산 등."
+        ],
+        contextQuestions: [
+          { id:"c1", cat:"역사", text:"로마서가 기록된 시기(대략 AD 57–58)와 바울의 선교 계획(예: 스페인) 속에서 1:16–17이 ‘편지 전체의 테제’로 기능하는 이유는?" },
+          { id:"c2", cat:"문학", text:"1:16–17이 1:18–3:20(보편적 죄)과 3:21 이하(하나님의 의의 계시)를 어떻게 ‘논리적으로 예고’하는가?" },
+          { id:"c3", cat:"문화", text:"로마 제국의 ‘명예/수치(honor/shame)’ 문화에서 ‘나는 복음을 부끄러워하지 않는다’는 표현이 갖는 사회적·정치적 함의는?" },
+          { id:"c4", cat:"문학", text:"하박국 2:4 인용(‘의인은 믿음으로 살리라’)이 로마서에서 어떤 ‘성경 해석(구약-복음 연결)’ 전략으로 쓰이는가?" },
+          { id:"c5", cat:"역사·공동체", text:"‘유대인에게 먼저 그리고 헬라인에게’라는 문구가 로마 교회 내 유대인-이방인 긴장(추방/귀환 등)과 어떤 관련을 가질 수 있는가?" }
+        ],
+        questions: [
+          { id:"e1", type:"exe", text:"(주해) ‘부끄러워하지 않는다’ → ‘하나님의 능력’ → ‘하나님의 의’ → 하박국 인용으로 이어지는 논리 흐름을 문장으로 재구성해 보세요." , hint:"γάρ의 연결을 따라 ‘왜’가 무엇을 근거하는지 표시해 보세요."},
+          { id:"e2", type:"exe", text:"(주해) ‘하나님의 의(δικαιοσύνη θεοῦ)’를 2–3가지 후보 의미로 정리하고, 문맥(1:16–17)이 어느 쪽을 더 지지하는지 근거를 들어 토론해 보세요.", hint:"후보: (1) 하나님의 속성, (2) 하나님의 구원 행위/언약 신실함, (3) 신자에게 주어지는 법정적 지위."},
+          { id:"e3", type:"exe", text:"(주해) ‘믿음에서 믿음으로(ἐκ πίστεως εἰς πίστιν)’의 가능한 해석을 2가지 이상 제시하고, 하박국 2:4(‘의인은 믿음으로 살리라’)와의 연결을 점검해 보세요.", hint:"질문: ‘믿음’의 주체가 누구인가(하나님/그리스도/신자)?"},
+
+          { id:"h1", type:"herm", text:"(해석학) 오늘 우리의 ‘부끄러움’(낙인, 두려움, 이미지 관리)은 무엇이며, 본문이 그것을 어떻게 재구성합니까?", hint:"‘부끄러움’의 사회적 비용을 구체 예로 말해 보세요."},
+          { id:"h2", type:"herm", text:"(해석학) ‘유대인에게 먼저, 그리고 헬라인에게’가 오늘 공동체 안의 우월감/배제(신앙 스타일, 문화 코드, 학벌 등)를 어떻게 흔드는지 사례로 토론해 보세요.", hint:"우리가 ‘먼저’ 대우하는 집단은 누구인가?" },
+          { id:"h3", type:"herm", text:"(해석학) 복음을 ‘조언’이나 ‘자기계발’로 축소시키지 않기 위해, 우리 공동체가 붙들 실천 1가지는 무엇입니까?", hint:"예: 환대, 회개-고백, 약자 보호, 공동식탁, 선교적 연대 등."}
+        ]
+      },
+      {
+        id:"rom6_3_4",
+        title:"로마서 6:3–4",
+        subtitle:"세례 · 연합(‘~안으로’) · 죽음과 장사 · 새 생명으로 걷기",
+        hints: [
+          "εἰς(‘~안으로/into’)의 뉘앙스: 상징을 넘어 소속/참여/연합을 암시할 수 있다.",
+          "수동태(‘세례를 받았다/장사되었다’): 은혜의 주도권을 드러낼 수 있다.",
+          "목적절: ‘…하기 위하여’ → 윤리(새 삶)가 은혜(연합)에서 나온다."
+        ],
+        contextQuestions: [
+          { id:"c1", cat:"문학", text:"로마서 5장(아담/그리스도 대조)에서 6장(죄에 대한 죽음/새 삶)으로 논증이 넘어가는 연결 고리는 무엇인가?" },
+          { id:"c2", cat:"문화·의례", text:"1세기 초기 교회의 세례가 가지는 사회적 의미(소속/정체성/공적 고백)는 무엇이며, 그것이 ‘~안으로(εἰς)’ 언어를 어떻게 밝히는가?" },
+          { id:"c3", cat:"역사", text:"로마 교회(유대인/이방인 혼합 공동체)에서 ‘새 삶의 윤리’가 왜 특히 중요했을까? 당시 공동체 갈등 요소(음식/절기/정체성)는?" },
+          { id:"c4", cat:"문학", text:"바울이 6장에서 ‘세례-연합-새 삶’ 논증을 통해 예상 반론(‘은혜가 넘치게 하려고 죄에 거하겠는가?’ 6:1)을 어떻게 반박하는가?" },
+          { id:"c5", cat:"신학적 세계관", text:"바울의 ‘두 시대/두 통치’(옛 영역 vs 새 영역) 프레임이 6:3–4의 핵심 동력을 어떻게 설명하는가?" }
+        ],
+        questions: [
+          { id:"e1", type:"exe", text:"(주해) ‘그리스도 예수 안으로/그의 죽음 안으로’(εἰς…)라는 표현이 의미하는 바를 2가지(상징/참여/소속 전환 등)로 정리해 보세요.", hint:"‘국적/소속 변경’ 은유로 설명해도 좋습니다."},
+          { id:"e2", type:"exe", text:"(주해) 본문에서 수동태가 강조하는 ‘행위자’는 누구이며, 이것이 은혜-순종 관계를 어떻게 잡아줍니까?", hint:"‘우리가 한다’ vs ‘하나님이 하신다’의 균형을 점검해 보세요."},
+          { id:"e3", type:"exe", text:"(주해) ‘새 생명 가운데 걷기(καινότης ζωῆς)’로 이어지는 논리 연결고리를 찾아보세요. (연합/성령/새 통치 등)", hint:"6–8장 큰 흐름(새 영역/성령)과 연결해 보세요."},
+
+          { id:"h1", type:"herm", text:"(해석학) ‘옛 사람/옛 통치’가 오늘 내 삶에서 가장 강하게 나타나는 지점 1가지는? 그리고 ‘장사됨’을 연습하는 구체 습관은?", hint:"예: 중독 루프 끊기, 분노 패턴 중단, 소비 절제, 관계 회복 행동 등."},
+          { id:"h2", type:"herm", text:"(해석학) 세례가 ‘개인 사건’이 아니라 ‘공동체 소속’이라면, 우리 공동체는 새 가족의 삶을 어떻게 훈련할 수 있습니까?", hint:"예: 멘토링, 식탁, 돌봄, 규칙(리듬), 사역 참여 등."},
+          { id:"h3", type:"herm", text:"(해석학) ‘새 생명으로 걷기’를 4주 실험으로 바꾼다면, 그룹이 함께 할 1가지 실천은 무엇이며 성공 지표는?", hint:"성공 지표는 ‘정서/관계/행동/시간’ 중 하나로 구체화해 보세요."}
+        ]
+      },
+      {
+        id:"rom5_6_9",
+        title:"로마서 5:6–9",
+        subtitle:"우리가 약할 때 · 죄인일 때 · 그리스도의 죽음 · ‘피’로 의롭다 하심 · 진노에서 구원",
+        hints: [
+          "시간 표현 반복: ‘…때에/…동안에’ → 인간의 무능과 하나님의 선제 사랑.",
+          "‘피’(혈): 죽음/희생/언약/속죄 이미지(문맥에 따라 강조점이 달라질 수 있음).",
+          "‘진노’는 감정 폭발이라기보다 하나님의 공의/심판의 차원으로 읽히기도 한다."
+        ],
+        contextQuestions: [
+          { id:"c1", cat:"문학", text:"로마서 5:1–11의 구조(칭의의 열매: 평화/소망/사랑)에서 5:6–9이 담당하는 역할은 무엇인가?" },
+          { id:"c2", cat:"문화·수사", text:"고대 수사학/윤리 담론에서 ‘누군가를 위해 죽는 것’(의인/선인)을 예로 드는 방식은 어떤 설득 효과를 노리는가?" },
+          { id:"c3", cat:"역사·종교", text:"유대교의 속죄/희생(‘피’ 언어) 배경이 ‘그의 피로 의롭다’(5:9)를 이해하는 데 어떤 자원을 제공하는가?" },
+          { id:"c4", cat:"문학", text:"‘우리가 아직…일 때’(약함/죄인) 반복은 어떤 ‘시간-대조’ 장치를 만들며, 이것이 확신(assurance)을 어떻게 강화하는가?" },
+          { id:"c5", cat:"문화·정체성", text:"로마의 권력/폭력 상징(십자가 처형) 속에서 ‘그리스도의 죽음’이 ‘하나님 사랑의 확증’으로 제시될 때의 역전 효과는?" }
+        ],
+        questions: [
+          { id:"e1", type:"exe", text:"(주해) ‘약할 때/죄인일 때’라는 시간 표현의 반복이 만드는 신학적 효과는 무엇입니까? (강조/대조/확신 등)", hint:"‘인간의 상태’와 ‘하나님의 행위’가 어떻게 교차하는지 보세요."},
+          { id:"e2", type:"exe", text:"(주해) 바울이 ‘의인을 위해 죽기 어려움’과 ‘하나님 사랑의 확증’을 대조하는 방식은 어떤 설득 효과를 냅니까?", hint:"수사학적으로 ‘놀라움/확신/재정의’ 중 무엇이 핵심인지 토론해 보세요."},
+          { id:"e3", type:"exe", text:"(주해) ‘그의 피로 의롭다 하심’과 ‘진노에서 구원’의 관계를 문장으로 연결해 보세요. 피(죽음)가 무엇을 ‘성취’합니까?", hint:"‘칭의(법정) + 구원(미래)’의 연결을 점검해 보세요."},
+
+          { id:"h1", type:"herm", text:"(해석학) ‘약함’(무기력/자기혐오/번아웃)을 경험하는 사람에게 이 본문이 주는 실제적 위로/도전은 무엇입니까?", hint:"위로만/도전만으로 기울지 않게 균형을 잡아 보세요."},
+          { id:"h2", type:"herm", text:"(해석학) ‘죄인일 때 사랑’이 우리 관계(가정/교회/직장)에서 ‘받을 자격’ 논리를 어떻게 뒤집습니까?", hint:"‘자격’ 논리가 작동하는 실제 사례 1개를 말해 보세요."},
+          { id:"h3", type:"herm", text:"(해석학) ‘진노’ 언어가 두려움을 유발할 때, 이 본문을 ‘확신’으로 읽기 위해 필요한 해석 원칙(1–2개)은 무엇입니까?", hint:"예: 하나님의 사랑-공의 통합, 그리스도 중심, 문맥(5장) 우선 등."}
+        ]
+      }
+    ]
+  };
+
+  // ---------- State ----------
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    }catch(e){ return null; }
+  }
+
+  const state = load() || {
+    activePassageId: data.passages[0].id,
+    passageTexts: {},
+    notes: {},
+    exitTickets: {},
+    answers: {},          // 주해/해석학 답변
+    checked: {},          // 주해/해석학 체크
+    contextAnswers: {},   // 맥락 답변
+    contextChecked: {},   // 맥락 체크
+    hintsGlobal: false,
+    timer: { remaining: 900, running:false, lastTick:null }
+  };
+
+  function save(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    renderProgress();
+  }
+
+  // ---------- DOM ----------
+  const el = (id) => document.getElementById(id);
+
+  const menuEl = el("menu");
+  const titleEl = el("title");
+  const subtitleEl = el("subtitle");
+  const passageTextEl = el("passageText");
+  const notesEl = el("notes");
+  const exitEl = el("exitTicket");
+  const qsEl = el("questions");
+
+  const doneBadgeEl = el("doneBadge");
+  const progTextEl = el("progText");
+  const progBarEl = el("progBar");
+  const ctxMiniEl = el("ctxMini");
+  const qhMiniEl = el("qhMini");
+
+  const presetEl = el("preset");
+  const timerTextEl = el("timerText");
+  const timerStartBtn = el("timerStart");
+  const timerPauseBtn = el("timerPause");
+  const timerResetBtn = el("timerReset");
+
+  const toggleHintsBtn = el("toggleHints");
+  const randomQBtn = el("randomQ");
+  const randomCtxGlobalBtn = el("randomCtxGlobal");
+  const exportBtn = el("exportBtn");
+  const importFile = el("importFile");
+  const resetAllBtn = el("resetAll");
+
+  // ---------- Utils ----------
+  function fmt(sec){
+    sec = Math.max(0, Math.floor(sec));
+    const m = String(Math.floor(sec/60)).padStart(2,"0");
+    const s = String(sec%60).padStart(2,"0");
+    return `${m}:${s}`;
+  }
+  function active(){
+    return data.passages.find(p => p.id === state.activePassageId) || data.passages[0];
+  }
+  function esc(s){
+    return String(s)
+      .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;").replaceAll("'","&#039;");
+  }
+  function ensureObj(path, key){
+    if(!path[key]) path[key] = {};
+    return path[key];
+  }
+
+  function countCheckedForPassage(passageId){
+    const c = state.checked[passageId] || {};
+    return Object.values(c).filter(Boolean).length;
+  }
+  function countCtxCheckedForPassage(passageId){
+    const c = state.contextChecked[passageId] || {};
+    return Object.values(c).filter(Boolean).length;
+  }
+
+  // ---------- Render ----------
+  function renderMenu(){
+    menuEl.innerHTML = "";
+    data.passages.forEach(p => {
+      const btn = document.createElement("button");
+      btn.className = "menuItem" + (p.id === state.activePassageId ? " active" : "");
+
+      const qDone = countCheckedForPassage(p.id); // out of 6
+      const ctxDone = countCtxCheckedForPassage(p.id); // out of ctx length
+      const ctxTotal = (p.contextQuestions || []).length;
+
+      btn.innerHTML = `
+        <div>
+          <div style="font-weight:900;">${esc(p.title)}</div>
+          <div class="tiny">${esc(p.subtitle)}</div>
+          <div class="tiny" style="margin-top:6px;">
+            <span class="badge">맥락 ${ctxDone}/${ctxTotal}</span>
+            <span class="badge">주해+해석학 ${qDone}/6</span>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
+          <span class="badge">${qDone}/6</span>
+        </div>
+      `;
+
+      btn.onclick = () => {
+        state.activePassageId = p.id;
+        save();
+        renderMain();
+        renderMenu();
+      };
+      menuEl.appendChild(btn);
+    });
+  }
+
+  function renderMain(){
+    const p = active();
+    titleEl.textContent = p.title;
+    subtitleEl.textContent = p.subtitle;
+
+    // mini counters
+    const ctxTotal = (p.contextQuestions || []).length;
+    const ctxDone = countCtxCheckedForPassage(p.id);
+    ctxMiniEl.textContent = `${ctxDone}/${ctxTotal}`;
+
+    const qDone = countCheckedForPassage(p.id);
+    qhMiniEl.textContent = `${qDone}/6`;
+
+    passageTextEl.value = state.passageTexts[p.id] || "";
+    notesEl.value = state.notes[p.id] || "";
+    exitEl.value = state.exitTickets[p.id] || "";
+
+    qsEl.innerHTML = "";
+
+    // 1) Passage hints block
+    const hintBlock = document.createElement("div");
+    hintBlock.className = "qcard";
+    hintBlock.innerHTML = `
+      <div class="qtop">
+        <div>
+          <div class="qt">텍스트 힌트(관찰 포인트)</div>
+          <div class="tiny">필요할 때만 열어 보세요 (주해의 ‘근거’ 확보)</div>
+        </div>
+        <span class="badge">Greek 최소</span>
+      </div>
+      <div class="hint ${state.hintsGlobal ? "show":""}" id="passageHints">
+        <ul style="margin:10px 0 0; padding-left:18px;">
+          ${(p.hints || []).map(h => `<li>${esc(h)}</li>`).join("")}
+        </ul>
+      </div>
+    `;
+    qsEl.appendChild(hintBlock);
+
+    // 2) Context questions block (Ask ChatGPT first)
+    const ctxBlock = document.createElement("div");
+    ctxBlock.className = "qcard";
+
+    const ctx = p.contextQuestions || [];
+    ctxBlock.innerHTML = `
+      <div class="qtop">
+        <div>
+          <div class="qt">사전 맥락 질문(역사·문학·문화) — 주해/해석학 전에 ChatGPT에게 물어보기</div>
+          <div class="tiny">추천: (1) 본문 읽기 → (2) 아래 질문 2~3개로 배경 정리 → (3) 주해(3) → (4) 해석학(3)</div>
+        </div>
+        <span class="badge">${ctx.length}개</span>
+      </div>
+
+      <div class="checkrow" style="margin-top:10px;">
+        <button class="btn warn" id="randomCtxLocal">랜덤 맥락 질문</button>
+        <button class="btn" id="copyAllCtx">맥락 질문 전체 복사</button>
+      </div>
+
+      <div id="ctxList" style="margin-top:10px;"></div>
+    `;
+    qsEl.appendChild(ctxBlock);
+
+    const ctxList = ctxBlock.querySelector("#ctxList");
+    ensureObj(state, "contextAnswers");
+    ensureObj(state, "contextChecked");
+    ensureObj(state.contextAnswers, p.id);
+    ensureObj(state.contextChecked, p.id);
+
+    ctx.forEach((q, i) => {
+      const ans = (state.contextAnswers?.[p.id]?.[q.id]) || "";
+      const checked = !!(state.contextChecked?.[p.id]?.[q.id]);
+
+      const item = document.createElement("div");
+      item.className = "qcard";
+      item.innerHTML = `
+        <div class="qtop">
+          <div style="flex:1;">
+            <div class="qt">맥락 Q${i+1} <span class="badge">${esc(q.cat)}</span></div>
+            <div style="margin-top:6px; line-height:1.6;">${esc(q.text)}</div>
+          </div>
+          <span class="badge">${checked ? "완료" : "진행중"}</span>
+        </div>
+
+        <div class="checkrow">
+          <label class="pill" style="gap:10px;">
+            <span class="k">완료</span>
+            <input type="checkbox" data-ctxcheck="${esc(q.id)}" ${checked ? "checked":""} />
+          </label>
+          <button class="btn pri" data-copyctx="${esc(q.id)}">질문 복사</button>
+        </div>
+
+        <textarea data-ctxans="${esc(q.id)}" placeholder="ChatGPT 응답 요약/메모를 적으세요…">${esc(ans)}</textarea>
+      `;
+      ctxList.appendChild(item);
+    });
+
+    // context handlers
+    ctxBlock.querySelectorAll("textarea[data-ctxans]").forEach(t => {
+      t.addEventListener("input", () => {
+        const qid = t.getAttribute("data-ctxans");
+        ensureObj(state.contextAnswers, p.id)[qid] = t.value;
+        save();
+      });
+    });
+
+    ctxBlock.querySelectorAll("input[type='checkbox'][data-ctxcheck]").forEach(c => {
+      c.addEventListener("change", () => {
+        const qid = c.getAttribute("data-ctxcheck");
+        ensureObj(state.contextChecked, p.id)[qid] = c.checked;
+        save();
+        // mini update
+        const ctxTotalNow = (active().contextQuestions || []).length;
+        ctxMiniEl.textContent = `${countCtxCheckedForPassage(active().id)}/${ctxTotalNow}`;
+        renderMenu();
+      });
+    });
+
+    ctxBlock.querySelectorAll("button[data-copyctx]").forEach(b => {
+      b.addEventListener("click", async () => {
+        const qid = b.getAttribute("data-copyctx");
+        const q = ctx.find(x => x.id === qid);
+        const text = `[${p.title}] (${q.cat}) ${q.text}`;
+        try{
+          await navigator.clipboard.writeText(text);
+          alert("질문을 클립보드에 복사했습니다.");
+        }catch(e){
+          alert("복사 실패: 브라우저 권한을 확인하세요.");
+        }
+      });
+    });
+
+    ctxBlock.querySelector("#copyAllCtx")?.addEventListener("click", async () => {
+      const lines = ctx.map((q, i) => `맥락 Q${i+1} (${q.cat}) ${q.text}`);
+      const text = `[${p.title}] 사전 맥락 질문\n\n` + lines.join("\n");
+      try{
+        await navigator.clipboard.writeText(text);
+        alert("맥락 질문 전체를 클립보드에 복사했습니다.");
+      }catch(e){
+        alert("복사 실패: 브라우저 권한을 확인하세요.");
+      }
+    });
+
+    ctxBlock.querySelector("#randomCtxLocal")?.addEventListener("click", () => {
+      if(!ctx.length) return alert("맥락 질문이 없습니다.");
+      const pick = ctx[Math.floor(Math.random() * ctx.length)];
+      alert(`랜덤 맥락 질문:\n\n${p.title}\n(${pick.cat}) ${pick.text}`);
+      const ta = ctxBlock.querySelector(`textarea[data-ctxans="${pick.id}"]`);
+      if(ta) ta.scrollIntoView({behavior:"smooth", block:"center"});
+    });
+
+    // 3) Main Q blocks (Exe + Herm)
+    const groups = [
+      { key:"exe", title:"주해 질문(Exegetical) — 텍스트에 붙기", desc:"문맥·논리·용어·수사 구조를 따라가며 관찰 근거를 세우기" },
+      { key:"herm", title:"해석학 질문(Hermeneutical) — 삶으로 옮기기", desc:"오늘의 공동체/개인 상황에 적용하되, 본문 논증을 훼손하지 않기" }
+    ];
+
+    groups.forEach(g => {
+      const block = document.createElement("div");
+      block.className = "qcard";
+      block.innerHTML = `
+        <div class="qtop">
+          <div>
+            <div class="qt">${esc(g.title)}</div>
+            <div class="tiny">${esc(g.desc)}</div>
+          </div>
+          <span class="badge">3문항</span>
+        </div>
+      `;
+      const list = document.createElement("div");
+      block.appendChild(list);
+
+      (p.questions || []).filter(q => q.type === g.key).forEach((q, idx) => {
+        const aStore = ensureObj(state.answers, p.id);
+        const cStore = ensureObj(state.checked, p.id);
+        const ans = aStore[q.id] || "";
+        const checked = !!cStore[q.id];
+
+        const qc = document.createElement("div");
+        qc.className = "qcard";
+        qc.innerHTML = `
+          <div class="qtop">
+            <div style="flex:1;">
+              <div class="qt">${esc((g.key==="exe"?"주해":"해석학") + " Q" + (idx+1))}</div>
+              <div style="margin-top:6px; line-height:1.6;">${esc(q.text)}</div>
+            </div>
+            <span class="badge">${checked ? "완료" : "진행중"}</span>
+          </div>
+
+          <div class="checkrow">
+            <label class="pill" style="gap:10px;">
+              <span class="k">완료</span>
+              <input type="checkbox" ${checked ? "checked":""} data-check="${esc(q.id)}" />
+            </label>
+            <button class="btn" data-hintbtn="${esc(q.id)}">힌트</button>
+            <button class="btn pri" data-focus="${esc(q.id)}">이 질문 화면 고정</button>
+          </div>
+
+          <div class="hint ${state.hintsGlobal ? "show":""}" id="hint_${esc(q.id)}">
+            <div class="tiny">${esc(q.hint || "힌트 없음")}</div>
+          </div>
+
+          <textarea data-ans="${esc(q.id)}" placeholder="토론 요약/개인 응답을 적으세요…">${esc(ans)}</textarea>
+        `;
+        list.appendChild(qc);
+      });
+
+      qsEl.appendChild(block);
+    });
+
+    // main handlers
+    qsEl.querySelectorAll("textarea[data-ans]").forEach(t => {
+      t.addEventListener("input", () => {
+        const qid = t.getAttribute("data-ans");
+        ensureObj(state.answers, p.id)[qid] = t.value;
+        save();
+      });
+    });
+
+    qsEl.querySelectorAll("input[type='checkbox'][data-check]").forEach(c => {
+      c.addEventListener("change", () => {
+        const qid = c.getAttribute("data-check");
+        ensureObj(state.checked, p.id)[qid] = c.checked;
+        save();
+        // mini update
+        const qDoneNow = countCheckedForPassage(active().id);
+        qhMiniEl.textContent = `${qDoneNow}/6`;
+        renderMenu();
+        renderProgress();
+      });
+    });
+
+    qsEl.querySelectorAll("button[data-hintbtn]").forEach(b => {
+      b.addEventListener("click", () => {
+        const qid = b.getAttribute("data-hintbtn");
+        const h = document.getElementById("hint_" + qid);
+        h.classList.toggle("show");
+      });
+    });
+
+    qsEl.querySelectorAll("button[data-focus]").forEach(b => {
+      b.addEventListener("click", () => {
+        b.closest(".qcard").scrollIntoView({ behavior:"smooth", block:"start" });
+      });
+    });
+  }
+
+  function renderProgress(){
+    // overall progress = only main questions (3 passages * 6 = 18)
+    const total = data.passages.reduce((sum) => sum + 6, 0);
+    const done = data.passages.reduce((sum, p) => sum + countCheckedForPassage(p.id), 0);
+
+    const pct = total ? Math.round((done/total)*100) : 0;
+    progTextEl.textContent = pct + "%";
+    progBarEl.style.width = pct + "%";
+    doneBadgeEl.textContent = `${done}/${total} 체크`;
+  }
+
+  // ---------- Passage text / notes / exit ----------
+  passageTextEl.addEventListener("input", () => {
+    state.passageTexts[state.activePassageId] = passageTextEl.value;
+    save();
+  });
+
+  notesEl.addEventListener("input", () => {
+    state.notes[state.activePassageId] = notesEl.value;
+    save();
+  });
+
+  exitEl.addEventListener("input", () => {
+    state.exitTickets[state.activePassageId] = exitEl.value;
+    save();
+  });
+
+  // ---------- Hints toggle ----------
+  toggleHintsBtn.addEventListener("click", () => {
+    state.hintsGlobal = !state.hintsGlobal;
+    save();
+    renderMain();
+  });
+
+  // ---------- Random question (main) ----------
+  randomQBtn.addEventListener("click", () => {
+    const p = active();
+    const all = p.questions || [];
+    if(!all.length) return alert("질문이 없습니다.");
+    const pick = all[Math.floor(Math.random()*all.length)];
+    alert(`랜덤 주해/해석학 질문:\n\n${p.title}\n${pick.text}`);
+    const ta = qsEl.querySelector(`textarea[data-ans="${pick.id}"]`);
+    if(ta) ta.scrollIntoView({behavior:"smooth", block:"center"});
+  });
+
+  // ---------- Random context question (global) ----------
+  randomCtxGlobalBtn.addEventListener("click", () => {
+    const p = active();
+    const ctx = p.contextQuestions || [];
+    if(!ctx.length) return alert("맥락 질문이 없습니다.");
+    const pick = ctx[Math.floor(Math.random() * ctx.length)];
+    alert(`랜덤 맥락 질문:\n\n${p.title}\n(${pick.cat}) ${pick.text}`);
+    // scroll to local ctx textarea if exists
+    const ta = qsEl.querySelector(`textarea[data-ctxans="${pick.id}"]`);
+    if(ta) ta.scrollIntoView({behavior:"smooth", block:"center"});
+  });
+
+  // ---------- Timer ----------
+  let timerInterval = null;
+
+  function tick(){
+    if(!state.timer.running) return;
+    const now = Date.now();
+    const dt = Math.max(0, Math.floor((now - (state.timer.lastTick || now))/1000));
+    state.timer.lastTick = now;
+
+    state.timer.remaining = Math.max(0, state.timer.remaining - dt);
+    timerTextEl.textContent = fmt(state.timer.remaining);
+    save();
+
+    if(state.timer.remaining <= 0){
+      state.timer.running = false;
+      save();
+      clearInterval(timerInterval);
+      timerInterval = null;
+      alert("타이머 종료! 지금까지의 토론을 1문장으로 정리해 보세요(Exit Ticket).");
+    }
+  }
+
+  function setPreset(){
+    state.timer.remaining = Number(presetEl.value);
+    state.timer.running = false;
+    state.timer.lastTick = null;
+    timerTextEl.textContent = fmt(state.timer.remaining);
+    save();
+  }
+
+  presetEl.addEventListener("change", setPreset);
+
+  timerStartBtn.addEventListener("click", () => {
+    if(state.timer.remaining <= 0) setPreset();
+    state.timer.running = true;
+    state.timer.lastTick = Date.now();
+    save();
+    timerTextEl.textContent = fmt(state.timer.remaining);
+    if(!timerInterval) timerInterval = setInterval(tick, 250);
+  });
+
+  timerPauseBtn.addEventListener("click", () => {
+    state.timer.running = false;
+    save();
+  });
+
+  timerResetBtn.addEventListener("click", () => {
+    setPreset();
+  });
+
+  // ---------- Export / Import ----------
+  exportBtn.addEventListener("click", () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      app: "romans_exe_herm_app_ko_v2_ctx",
+      state
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "romans_smallgroup_progress_ko.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+
+  document.querySelector("label.btn")?.addEventListener("click", () => importFile.click());
+
+  importFile.addEventListener("change", async () => {
+    const file = importFile.files?.[0];
+    if(!file) return;
+    try{
+      const text = await file.text();
+      const obj = JSON.parse(text);
+      if(!obj.state) throw new Error("state 없음");
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(obj.state));
+      alert("가져오기 완료! 페이지를 새로고침합니다.");
+      location.reload();
+    }catch(e){
+      alert("가져오기 실패: JSON 형식을 확인하세요.");
+    }
+  });
+
+  // ---------- Reset ----------
+  resetAllBtn.addEventListener("click", () => {
+    const ok = confirm("정말 전체 초기화할까요? (저장된 답변/체크가 삭제됩니다)");
+    if(!ok) return;
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
+  });
+
+  // ---------- Init ----------
+  if(!state.timer || typeof state.timer.remaining !== "number"){
+    state.timer = { remaining: Number(presetEl.value), running:false, lastTick:null };
+  }
+  timerTextEl.textContent = fmt(state.timer.remaining);
+  presetEl.value = String(state.timer.remaining);
+
+  renderMenu();
+  renderMain();
+  renderProgress();
+})();
+</script>
+</body>
+</html>
